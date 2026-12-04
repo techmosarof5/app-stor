@@ -1,1 +1,122 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>অ্যাপ স্টোর</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f5fa; --surface: #ffffff; --ink: #14213d; --muted: #5b6785;
+    --line: #dbe2ef; --accent: #0b7285; --accent-ink: #ffffff; --sun: #ffc93c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1526; --surface: #17213a; --ink: #eef2fb; --muted: #9aa7c4;
+      --line: #263353; --accent: #3bb8cf; --accent-ink: #07202a; --sun: #ffc93c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1rem; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  header h1 { font-size: 1.9rem; margin: 0 0 .25rem; font-weight: 700; }
+  header p { margin: 0 0 1.25rem; color: var(--muted); }
+  .search {
+    width: 100%; padding: .8rem 1rem; font: inherit; color: var(--ink);
+    background: var(--surface); border: 2px solid var(--line); border-radius: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .search:focus-visible, .btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+  .app {
+    display: grid; grid-template-columns: 64px 1fr auto; gap: .9rem; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: .9rem; margin-bottom: .75rem;
+  }
+  .icon {
+    width: 64px; height: 64px; border-radius: 14px; object-fit: cover;
+    background: var(--sun); color: var(--ink); display: grid; place-items: center;
+    font-weight: 700; font-size: 1.6rem; overflow: hidden;
+  }
+  .icon img { width: 100%; height: 100%; object-fit: cover; }
+  .app h2 { font-size: 1.1rem; margin: 0; }
+  .meta { color: var(--muted); font-size: .85rem; }
+  .desc { margin: .2rem 0 0; font-size: .95rem; }
+  .btn {
+    background: var(--accent); color: var(--accent-ink); text-decoration: none;
+    padding: .6rem 1.1rem; border-radius: 10px; font-weight: 700; white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .state { text-align: center; color: var(--muted); padding: 2rem 0; }
+  .note { font-size: .85rem; color: var(--muted); margin-top: 1.5rem; }
+  @media (max-width: 480px) {
+    .app { grid-template-columns: 56px 1fr; }
+    .icon { width: 56px; height: 56px; }
+    .btn { grid-column: 1 / -1; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="storeName">অ্যাপ স্টোর</h1>
+    <p>অ্যাপ বেছে নিয়ে সরাসরি APK ডাউনলোড করুন।</p>
+  </header>
+  <input class="search" id="q" type="search" placeholder="অ্যাপ খুঁজুন" aria-label="অ্যাপ খুঁজুন">
+  <main id="list" aria-live="polite"><div class="state">লোড হচ্ছে…</div></main>
+  <p class="note">ডাউনলোডের পর ফোনের সেটিংসে "অজানা উৎস থেকে ইনস্টল" অনুমতি দিতে হতে পারে।</p>
+</div>
+<script>
+  var apps = [];
+  var list = document.getElementById("list");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function render(items) {
+    if (!items.length) { list.innerHTML = '<div class="state">কোনো অ্যাপ পাওয়া যায়নি।</div>'; return; }
+    list.innerHTML = items.map(function (a) {
+      var first = esc((a.name || "?").charAt(0));
+      var icon = a.icon
+        ? '<img src="' + esc(a.icon) + '" alt="" onerror="this.parentNode.textContent=\'' + first + '\'">'
+        : first;
+      var meta = [a.version && "ভার্সন " + a.version, a.size, a.updated].filter(Boolean).map(esc).join(" | ");
+      return '<article class="app"><div class="icon">' + icon + '</div><div>' +
+        '<h2>' + esc(a.name) + '</h2><div class="meta">' + meta + '</div>' +
+        '<p class="desc">' + esc(a.description) + '</p></div>' +
+        '<a class="btn" href="' + esc(a.apk) + '" rel="noopener">ডাউনলোড</a></article>';
+    }).join("");
+  }
+
+  document.getElementById("q").addEventListener("input", function (e) {
+    var t = e.target.value.trim().toLowerCase();
+    render(apps.filter(function (a) {
+      return (a.name + " " + (a.description || "")).toLowerCase().indexOf(t) !== -1;
+    }));
+  });
+
+  fetch("apps.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) {
+      if (d.storeName) {
+        document.getElementById("storeName").textContent = d.storeName;
+        document.title = d.storeName;
+      }
+      apps = d.apps || [];
+      render(apps);
+    })
+    .catch(function () {
+      list.innerHTML = '<div class="state">apps.json লোড হয়নি। GitHub Pages এ আপলোড করে খুলুন।</div>';
+    });
+</script>
+</body>
+</html>
 
