@@ -1,1 +1,14 @@
-
+{
+  "storeName": "আমার অ্যাপ স্টোর",
+  "apps": [
+    {
+      "name": "নমুনা অ্যাপ",
+      "icon": "",
+      "version": "1.0.0",
+      "size": "12 MB",
+      "updated": "2026-12-04",
+      "description": "এখানে অ্যাপের সংক্ষিপ্ত বর্ণনা লিখুন।",
+      "apk": "https://github.com/techmosarof5/app-stor/releases/download/v1.0.0/sample.apk"
+    }
+  ]
+}
